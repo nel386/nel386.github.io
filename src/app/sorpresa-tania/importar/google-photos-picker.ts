@@ -190,9 +190,9 @@ export async function deletePickingSession(
   }
 }
 
-export function durationToMilliseconds(duration?: string): number {
-  if (!duration) return 3000;
+export function durationToMilliseconds(duration?: string, fallbackMs = 3000): number {
+  if (!duration) return fallbackMs;
   const seconds = Number.parseFloat(duration.replace(/s$/, ""));
-  if (!Number.isFinite(seconds) || seconds <= 0) return 3000;
+  if (!Number.isFinite(seconds) || seconds <= 0) return fallbackMs;
   return Math.max(1000, seconds * 1000);
 }

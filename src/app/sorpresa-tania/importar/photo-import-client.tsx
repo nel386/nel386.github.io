@@ -269,7 +269,7 @@ export default function PhotoImportClient() {
                   ¿Cuántas fotos quieres elegir en esta tanda?
                 </label>
                 <p className="mt-1 text-sm text-muted">
-                  Google permite hasta 2.000 por sesión. Para evitar llenar la memoria del móvil, empieza con 100–250.
+                  Google permite hasta 2.000 por sesión. En móvil empieza con 50; las tandas grandes pueden llenar la memoria del navegador.
                 </p>
               </div>
               <select
@@ -384,8 +384,8 @@ export default function PhotoImportClient() {
                   <span className="text-sm text-muted">{photoCount} fotos · {zipSize}</span>
                 </div>
                 <p className="mt-2 text-sm leading-6 text-muted">
-                  Descarga el archivo y adjúntalo desde el botón + de este mismo chat. Después de subirlo,
-                  borra el ZIP de Descargas y pulsa «Borrar copia de esta página».
+                  Descarga este ZIP y adjúntalo desde el botón + de este mismo chat. Cada tanda genera un ZIP. Después de adjuntarlo,
+                  borra el ZIP de Descargas y pulsa «Revocar acceso y borrar copia».
                 </p>
                 <div className="mt-5 flex flex-col gap-3 sm:flex-row">
                   <button

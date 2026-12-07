@@ -43,6 +43,7 @@ const MAX_CHOICES = [50, 100, 250, 500, 1000, 2000];
 
 export default function PhotoImportClient() {
   const [scriptReady, setScriptReady] = useState(false);
+  const [permissionGranted, setPermissionGranted] = useState(false);
   const [maxItemCount, setMaxItemCount] = useState(250);
   const [phase, setPhase] = useState<
     "idle" | "authorizing" | "creating" | "selecting" | "reading" | "zipping" | "ready" | "error"
@@ -84,6 +85,7 @@ export default function PhotoImportClient() {
             return;
           }
           tokenRef.current = response.access_token;
+          setPermissionGranted(true);
           resolve(response.access_token);
         },
         error_callback: (response) => {
@@ -229,6 +231,7 @@ export default function PhotoImportClient() {
       window.google.accounts.oauth2.revoke(token, () => undefined);
     }
     tokenRef.current = null;
+    setPermissionGranted(false);
     setSession(null);
     setZipBlob(null);
     setZipName("");
@@ -364,6 +367,16 @@ export default function PhotoImportClient() {
                   </p>
                 )}
               </div>
+            )}
+
+            {permissionGranted && !busy && phase !== "ready" && (
+              <button
+                type="button"
+                onClick={revokeAndClear}
+                className="mt-4 min-h-11 rounded-full border border-surface-strong px-4 py-2 text-sm font-semibold"
+              >
+                Cancelar y revocar permiso
+              </button>
             )}
 
             {message && (

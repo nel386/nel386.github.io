@@ -1,7 +1,7 @@
 "use client";
 
 import Script from "next/script";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   createPickingSession,
   deletePickingSession,
@@ -10,7 +10,6 @@ import {
   getPickingSession,
   listPickedMedia,
   PHOTOS_PICKER_SCOPE,
-  type PickedPhoto,
   type PickerSession,
 } from "./google-photos-picker";
 import { buildPhotoZip } from "./zip";
@@ -55,11 +54,8 @@ export default function PhotoImportClient() {
   const [downloadProgress, setDownloadProgress] = useState({ done: 0, total: 0 });
   const [zipBlob, setZipBlob] = useState<Blob | null>(null);
   const [zipName, setZipName] = useState("");
-  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const tokenRef = useRef<string | null>(null);
   const busyRef = useRef(false);
-
-  const clientReady = Boolean(CLIENT_ID && scriptReady && window.google?.accounts?.oauth2);
 
   const formatBytes = useCallback((bytes: number) => {
     if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -70,12 +66,6 @@ export default function PhotoImportClient() {
     () => (zipBlob ? formatBytes(zipBlob.size) : ""),
     [formatBytes, zipBlob],
   );
-
-  useEffect(() => {
-    return () => {
-      for (const photo of photos) URL.revokeObjectURL(URL.createObjectURL(photo.blob));
-    };
-  }, [photos]);
 
   function requestAccessToken(): Promise<string> {
     return new Promise((resolve, reject) => {
@@ -101,7 +91,7 @@ export default function PhotoImportClient() {
         },
       });
 
-      client.requestAccessToken({ prompt: "consent" });
+      client.requestAccessToken();
     });
   }
 
@@ -112,7 +102,6 @@ export default function PhotoImportClient() {
     setMessage("");
     setZipBlob(null);
     setZipName("");
-    setPhotos([]);
     setPhotoCount(0);
     setDownloadProgress({ done: 0, total: 0 });
 
@@ -125,11 +114,6 @@ export default function PhotoImportClient() {
       setMessage("Preparando una sesión temporal de selección…");
       const newSession = await createPickingSession(token, maxItemCount);
       setSession(newSession);
-
-      const pickerUrl = newSession.pickerUri.endsWith("/autoclose")
-        ? newSession.pickerUri
-        : `${newSession.pickerUri}/autoclose`;
-      window.open(pickerUrl, "_blank", "noopener,noreferrer");
 
       setPhase("selecting");
       setMessage("Google Fotos se ha abierto. Selecciona tus fotos, toca «Listo» y vuelve aquí.");
@@ -151,7 +135,7 @@ export default function PhotoImportClient() {
       setPhase("reading");
       setMessage("Comprobando que Google Fotos haya terminado la selección…");
       const start = Date.now();
-      const timeoutMs = durationToMilliseconds(session.pollingConfig?.timeoutIn);
+      const timeoutMs = durationToMilliseconds(session.pollingConfig?.timeoutIn, 15 * 60 * 1000);
       let current = await getPickingSession(tokenRef.current, session.id);
 
       while (!current.mediaItemsSet && Date.now() - start < timeoutMs) {
@@ -181,7 +165,6 @@ export default function PhotoImportClient() {
         imageItems,
         (done, total) => setDownloadProgress({ done, total }),
       );
-      setPhotos(retrieved);
 
       setMessage(
         videosSkipped
@@ -203,15 +186,9 @@ export default function PhotoImportClient() {
       setZipBlob(archive);
       setZipName(name);
 
-      const tokenToRevoke = tokenRef.current;
-      if (tokenToRevoke && window.google?.accounts?.oauth2) {
-        window.google.accounts.oauth2.revoke(tokenToRevoke, () => undefined);
-      }
-      tokenRef.current = null;
-
       setPhase("ready");
       setMessage(
-        "ZIP listo. La web no guarda las fotos y el permiso temporal se ha revocado. Descárgalo y adjúntalo a esta conversación.",
+        "ZIP listo. La web no guarda las fotos en un servidor. Descárgalo y adjúntalo a esta conversación.",
       );
     } catch (caught) {
       setPhase("error");
@@ -239,13 +216,27 @@ export default function PhotoImportClient() {
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
 
-  function clearLocalCopy() {
+  async function revokeAndClear() {
+    if (session && tokenRef.current) {
+      try {
+        await deletePickingSession(tokenRef.current, session.id);
+      } catch {
+        // La sesión expira automáticamente si Google no permite borrarla.
+      }
+    }
+    const token = tokenRef.current;
+    if (token && window.google?.accounts?.oauth2) {
+      window.google.accounts.oauth2.revoke(token, () => undefined);
+    }
+    tokenRef.current = null;
+    setSession(null);
     setZipBlob(null);
     setZipName("");
-    setPhotos([]);
     setPhotoCount(0);
     setDownloadProgress({ done: 0, total: 0 });
-    setMessage("Se borró la copia que estaba en la memoria de esta página. Borra también el ZIP de Descargas cuando ya no lo necesites.");
+    setPhase("idle");
+    setError("");
+    setMessage("Se borró el ZIP de la memoria de esta página y se revocó el permiso de Google. Borra también el archivo descargado cuando ya no lo necesites.");
   }
 
   const busy = ["authorizing", "creating", "reading", "zipping"].includes(phase);
@@ -260,13 +251,6 @@ export default function PhotoImportClient() {
       />
       <main className="min-h-[78vh] px-4 py-10 sm:px-6 sm:py-16">
         <div className="mx-auto max-w-3xl">
-          <a
-            href="/sorpresa-tania/"
-            className="inline-flex items-center gap-2 text-sm text-muted transition hover:text-foreground"
-          >
-            <span aria-hidden="true">←</span> Volver a la experiencia
-          </a>
-
           <header className="mt-10 max-w-2xl">
             <p className="eyebrow">Importación privada · paso temporal</p>
             <h1 className="mt-4 text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">
@@ -413,10 +397,10 @@ export default function PhotoImportClient() {
                   </button>
                   <button
                     type="button"
-                    onClick={clearLocalCopy}
+                    onClick={revokeAndClear}
                     className="min-h-12 rounded-full border border-surface-strong px-5 py-3 font-semibold"
                   >
-                    Borrar copia de esta página
+                    Revocar acceso y borrar copia
                   </button>
                 </div>
               </div>

@@ -31,6 +31,8 @@ jobs:
         run: npm ci
         
       - name: Build del proyecto
+        env:
+          NEXT_PUBLIC_GOOGLE_PHOTOS_CLIENT_ID: ${{ vars.NEXT_PUBLIC_GOOGLE_PHOTOS_CLIENT_ID }}
         run: npm run build
         
       - name: Subir archivos generados

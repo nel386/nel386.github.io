@@ -14,16 +14,9 @@ Esta guía activa la ruta `/sorpresa-tania/importar/` en el sitio estático. El 
    - `http://localhost:3000` (solo para pruebas locales)
 7. Copia el **ID de cliente**. No crees ni compartas un secreto de cliente: la aplicación web no lo utiliza.
 
-## 2. Guardar el ID en GitHub Actions
+## 2. ID de cliente OAuth
 
-En el repositorio `nel386/nel386.github.io`:
-
-1. Ve a **Settings → Secrets and variables → Actions → Variables**.
-2. Pulsa **New repository variable**.
-3. Nombre: `NEXT_PUBLIC_GOOGLE_PHOTOS_CLIENT_ID`.
-4. Valor: pega el ID de cliente OAuth terminado en `.apps.googleusercontent.com`.
-
-Es una variable pública incluida en el JavaScript del navegador, no una contraseña. No pongas aquí una clave secreta.
+El ID de cliente web ya está incluido en el código del importador. Es un identificador público, pensado para estar en el JavaScript del navegador; no es una contraseña. No hace falta guardarlo en GitHub Actions. El secreto de cliente que pueda aparecer en el JSON descargado no se usa y no debe añadirse al repositorio.
 
 ## 3. Probar y publicar
 

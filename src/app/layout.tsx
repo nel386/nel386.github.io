@@ -1,9 +1,6 @@
 ﻿import type { Metadata } from "next";
 import { Manrope, Space_Grotesk } from "next/font/google";
-import Footer from "@/components/layout/footer";
-import Navigation from "@/components/layout/navigation";
-import ScrollIndicator from "@/components/layout/scroll-indicator";
-import SmoothScroll from "@/components/layout/smooth-scroll";
+import SiteFrame from "@/components/layout/site-frame";
 import "./globals.css";
 
 const bodyFont = Manrope({
@@ -46,11 +43,7 @@ export default function RootLayout({
       <body
         className={`${bodyFont.variable} ${displayFont.variable} antialiased`}
       >
-        <SmoothScroll />
-        <Navigation />
-        <ScrollIndicator />
-        {children}
-        <Footer />
+        <SiteFrame>{children}</SiteFrame>
       </body>
     </html>
   );

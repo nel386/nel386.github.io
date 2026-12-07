@@ -38,7 +38,7 @@ declare global {
   }
 }
 
-const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_PHOTOS_CLIENT_ID;
+const CLIENT_ID = "509639847173-4mcp04l9apf1mrr51fssd1mseqeabt17.apps.googleusercontent.com";
 const MAX_CHOICES = [50, 100, 250, 500, 1000, 2000];
 
 export default function PhotoImportClient() {
